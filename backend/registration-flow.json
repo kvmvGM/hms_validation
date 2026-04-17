@@ -1,0 +1,134 @@
+{
+  "nodes": [
+    {
+      "id": "N_INPUT",
+      "type": "inputNode",
+      "name": "Input Node",
+      "position": { "x": 100, "y": 200 },
+      "content": {}
+    },
+    {
+      "id": "N_PERSONAL_VAL",
+      "type": "functionNode",
+      "name": "Personal Validation Node",
+      "position": { "x": 300, "y": 200 },
+      "content": "function handler(input) {\nlet d = input; \nlet errors = d.errors || []; \nlet p = d.patient || {}; \nif (!p.firstName || !/^[a-zA-Z]{2,50}$/.test(p.firstName)) errors.push('Invalid First Name'); \nif (!p.lastName || !/^[a-zA-Z]{1,50}$/.test(p.lastName)) errors.push('Invalid Last Name'); \nd.errors = errors;\nreturn d;\n}"
+    },
+    {
+      "id": "N_DOB_VAL",
+      "type": "functionNode",
+      "name": "DOB Validation Node",
+      "position": { "x": 500, "y": 200 },
+      "content": "function handler(input) {\nlet d = input; \nlet errors = d.errors || []; \nlet p = d.patient || {}; \nif (!p.dob) errors.push('DOB is required'); \nelse { \n  let dob = new Date(p.dob); \n  let today = new Date(); \n  let age = today.getFullYear() - dob.getFullYear(); \n  if (age < 0 || age > 120) errors.push('Age must be between 0 and 120'); \n  if (dob > today) errors.push('DOB cannot be future date'); \n} \nif (!['Male', 'Female', 'Other'].includes(p.gender)) errors.push('Invalid Gender');\nd.errors = errors;\nreturn d;\n}"
+    },
+    {
+      "id": "N_CONTACT_VAL",
+      "type": "functionNode",
+      "name": "Contact Validation Node",
+      "position": { "x": 700, "y": 200 },
+      "content": "function handler(input) {\nlet d = input; \nlet errors = d.errors || []; \nlet p = d.patient || {}; \nif (!p.phone || !/^[6-9]\\d{9}$/.test(p.phone)) errors.push('Phone must be 10 digits starting with 6,7,8,9'); \nif (p.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(p.email)) errors.push('Invalid Email format');\nd.errors = errors;\nreturn d;\n}"
+    },
+    {
+      "id": "N_ADDRESS_VAL",
+      "type": "functionNode",
+      "name": "Address Validation Node",
+      "position": { "x": 900, "y": 200 },
+      "content": "function handler(input) {\nlet d = input; \nlet errors = d.errors || []; \nlet a = d.patient ? d.patient.address : null; \nif(!a) { errors.push('Address is required'); d.errors = errors; return d; } \nif (!a.doorNo) errors.push('Door No is required');\nif (!a.buildingName) errors.push('Building required');\nif (!a.streetName) errors.push('Street required');\nif (!a.city || !/^[a-zA-Z\\s]+$/.test(a.city)) errors.push('City requires alphabets only');\nif (!a.state || !/^[a-zA-Z\\s]+$/.test(a.state)) errors.push('State requires alphabets only');\nd.errors = errors;\nreturn d;\n}"
+    },
+    {
+      "id": "N_IDENTITY_VAL",
+      "type": "functionNode",
+      "name": "Identity Validation Node",
+      "position": { "x": 1100, "y": 200 },
+      "content": "function handler(input) {\nlet d = input; \nlet errors = d.errors || []; \nlet p = d.patient || {}; \nlet idType = p.identityType; \nlet idNum = p.identityNumber; \nif(!idType || !['Aadhaar Card', 'Driver License', 'Voter ID'].includes(idType)) { errors.push('Invalid ID Type'); d.errors = errors; return d; } \nif (idType === 'Aadhaar Card' && !/^\\d{12}$/.test(idNum)) errors.push('Aadhaar must be 12 digits'); \nelse if (idType === 'Driver License' && !/^[a-zA-Z0-9]{8,16}$/.test(idNum)) errors.push('DL must be alphanumeric 8-16 chars'); \nelse if (idType === 'Voter ID' && !/^[a-zA-Z0-9]{10}$/.test(idNum)) errors.push('Voter ID must be exactly 10 alphanumeric chars'); \nd.errors = errors;\nd.isValid = (errors.length === 0);\nreturn d;\n}"
+    },
+    {
+      "id": "N_VAL_SWITCH",
+      "type": "switchNode",
+      "name": "Validation Success Check",
+      "position": { "x": 1300, "y": 200 },
+      "content": {
+        "hitPolicy": "first",
+        "statements": [
+          {
+            "id": "stmt_valid",
+            "condition": "isValid == true"
+          },
+          {
+            "id": "stmt_invalid",
+            "condition": "true"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N_DUPLICATE_CHECK",
+      "type": "switchNode",
+      "name": "Duplicate Check Node",
+      "position": { "x": 1500, "y": 100 },
+      "content": {
+        "hitPolicy": "first",
+        "statements": [
+          {
+            "id": "stmt_is_dup",
+            "condition": "context.isDuplicate == true"
+          },
+          {
+            "id": "stmt_no_dup",
+            "condition": "true"
+          }
+        ]
+      }
+    },
+    {
+      "id": "N_MRN_GEN_NODE",
+      "type": "functionNode",
+      "name": "MRN Generator Node",
+      "position": { "x": 1700, "y": 0 },
+      "content": "function handler(input) {\nlet d = input;\nlet currentYear = new Date().getFullYear();\nlet runningNum = String(d.context.nextMrnNumber).padStart(6, '0');\nlet mrn = `MGH${currentYear}${runningNum}`;\nd.mrn = mrn;\nreturn d;\n}"
+    },
+    {
+      "id": "N_SUCCESS_RESP",
+      "type": "functionNode",
+      "name": "Success Response Node",
+      "position": { "x": 1900, "y": 0 },
+      "content": "function handler(input) {\nreturn { status: 'success', mrn: input.mrn, message: 'Patient registered successfully' };\n}"
+    },
+    {
+      "id": "N_OUTPUT_SUCCESS",
+      "type": "outputNode",
+      "name": "Final Output Success",
+      "position": { "x": 2100, "y": 0 },
+      "content": {}
+    },
+    {
+      "id": "N_ERROR_MAP",
+      "type": "functionNode",
+      "name": "Error Response Node",
+      "position": { "x": 1600, "y": 300 },
+      "content": "function handler(input) {\nlet d = input;\nif (d.context && d.context.isDuplicate) { \n  return { status: 'duplicate', message: 'Patient already exists', existing_mrn: d.context.existingMrn }; \n} \nreturn { status: 'error', message: 'Validation failed', errors: d.errors };\n}"
+    },
+    {
+      "id": "N_OUTPUT_ERROR",
+      "type": "outputNode",
+      "name": "Final Output Error",
+      "position": { "x": 1800, "y": 300 },
+      "content": {}
+    }
+  ],
+  "edges": [
+    { "id": "e1", "sourceId": "N_INPUT", "targetId": "N_PERSONAL_VAL" },
+    { "id": "e2", "sourceId": "N_PERSONAL_VAL", "targetId": "N_DOB_VAL" },
+    { "id": "e3", "sourceId": "N_DOB_VAL", "targetId": "N_CONTACT_VAL" },
+    { "id": "e4", "sourceId": "N_CONTACT_VAL", "targetId": "N_ADDRESS_VAL" },
+    { "id": "e5", "sourceId": "N_ADDRESS_VAL", "targetId": "N_IDENTITY_VAL" },
+    { "id": "e6", "sourceId": "N_IDENTITY_VAL", "targetId": "N_VAL_SWITCH" },
+    { "id": "e7", "sourceId": "N_VAL_SWITCH", "targetId": "N_DUPLICATE_CHECK", "sourceHandle": "stmt_valid" },
+    { "id": "e8", "sourceId": "N_VAL_SWITCH", "targetId": "N_ERROR_MAP", "sourceHandle": "stmt_invalid" },
+    { "id": "e9", "sourceId": "N_DUPLICATE_CHECK", "targetId": "N_ERROR_MAP", "sourceHandle": "stmt_is_dup" },
+    { "id": "e10", "sourceId": "N_DUPLICATE_CHECK", "targetId": "N_MRN_GEN_NODE", "sourceHandle": "stmt_no_dup" },
+    { "id": "e11", "sourceId": "N_MRN_GEN_NODE", "targetId": "N_SUCCESS_RESP" },
+    { "id": "e12", "sourceId": "N_SUCCESS_RESP", "targetId": "N_OUTPUT_SUCCESS" },
+    { "id": "e13", "sourceId": "N_ERROR_MAP", "targetId": "N_OUTPUT_ERROR" }
+  ]
+}
